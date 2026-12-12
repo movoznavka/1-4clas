@@ -169,6 +169,18 @@ T.push({scene:"data:image/webp;base64,UklGRkpyBABXRUJQVlA4ID5yBACwvQudASqoBT4EPl
  check(b){let s=0;b.querySelectorAll(".row").forEach(r=>{const on=r.querySelector(".w.on");r.querySelectorAll(".w").forEach(y=>{y.disabled=true;if(y.dataset.v===r.dataset.a)y.classList.add(on===y?"k":"miss")});if(on&&on.dataset.v===r.dataset.a)s++;else if(on)on.classList.add("x")});return s},
  need(b){return [...b.querySelectorAll(".row")].every(r=>r.querySelector(".w.on"))},needMsg:"Відповідай на кожне твердження."});
 function gearsHTML(i,t){const g=t.gears;return g.x.map((x,k)=>`<span class="ov gr" data-k="${k}" style="left:${(x-g.r)/g.W*100}%;top:${(g.y-g.r)/g.H*100}%;width:${2*g.r/g.W*100}%;height:${2*g.r/g.H*100}%"></span>`).join("")+`<span class="ov gcnt" style="left:${g.c[0]/g.W*100}%;top:${g.c[1]/g.H*100}%;width:${g.c[2]/g.W*100}%;height:${g.c[3]/g.H*100}%">0 / ${T.length}</span>`+(g.lab?`<span class="ov glab" style="left:${g.lab[0]/g.W*100}%;top:${g.lab[1]/g.H*100}%">Виконано:</span>`:"")}
+/* розбір для вчительки: [питання, відповідь учня, правильна відповідь, чи правильно] */
+const txt=e=>(e&&e.value!==undefined?e.value:e?e.textContent:"").trim();
+T[0].rev=b=>[...b.querySelectorAll(".w")].map(x=>{const ok=x.dataset.ok==="1",on=x.classList.contains("on");return [x.textContent,on?"позначив(-ла)":"не позначив(-ла)",ok?"позначити (теперішній час)":"не позначати",ok===on]});
+T[1].rev=b=>[...b.querySelectorAll(".in")].map(x=>[x.getAttribute("aria-label").replace(" (працювати)","")+" … (працювати)",txt(x)||"—",x.dataset.a,x.classList.contains("k")]);
+T[2].rev=b=>[...b.querySelectorAll(".row")].map(r=>{const on=r.querySelector(".w.on");return [r.querySelector(".st").innerText.replace(/\s*\n\s*/g," ").replace(/\s*\S+$/,"")+" …",on?on.textContent:"—",r.dataset.a,!!on&&on.textContent===r.dataset.a]});
+T[3].rev=b=>{const Q=["Колись трамвай їхав повільно. — Зараз трамвай … швидко.","Учора Оля дивилася мультфільм. — Зараз Оля … мультфільм.","Минулого року ми досліджували магніти. — Тепер ми … промені.","Раніше лампа світила тьмяно. — Сьогодні лампа … яскраво.","Колись ти будував модель. — Тепер ти … робота."];return [...b.querySelectorAll(".in")].map((x,k)=>[Q[k],txt(x)||"—",x.dataset.a,x.classList.contains("k")])};
+T[4].rev=b=>[...b.querySelectorAll("[data-s]")].map((box,k)=>{const got=[...box.querySelector(".slot5").children].map(w=>w.textContent).join(" ");return ["Речення "+(k+1),got||"—",box.dataset.a,got===box.dataset.a]});
+T[5].rev=b=>{const Q=["Борис Грабовський досліджував невидимі промені.","Федір Піроцький був одним із творців електричного трамвая.","Іван Пулюй працював над створенням телебачення.","Лікарі використовують рентгенівські апарати, щоб обстежувати пацієнтів.","Сьогодні трамваї перевозять пасажирів."],L=v=>v==="1"?"Правда":"Неправда";return [...b.querySelectorAll(".r6")].map((r,k)=>{const on=r.querySelector(".b6.on");return [Q[k],on?L(on.dataset.v):"—",L(r.dataset.a),!!on&&on.dataset.v===r.dataset.a]})};
+const REV=Array(T.length).fill(null);
+function b64u(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function packReview(o){const j=JSON.stringify(o);try{if(window.CompressionStream){const st=new Blob([j]).stream().pipeThrough(new CompressionStream("deflate-raw"));return "z"+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return "j"+b64u(new TextEncoder().encode(j))}
+function reviewURL(){return new URL("ukr-review.html",location.href).href.split("#")[0].split("?")[0]}
 function checkInputs(b){let s=0;b.querySelectorAll(".in").forEach(x=>{x.readOnly=true;const ok=norm(x.value)===x.dataset.a;if(ok){s++;x.classList.add("k")}else{x.classList.add("x");x.insertAdjacentHTML("afterend",`<span class="fix">→ ${x.dataset.a}</span>`)}});return s}
 const score=Array(T.length).fill(null);
 $("tasks").innerHTML=T.map((t,i)=>t.scene?`<section class="scene${t.ar?" tall":""}" id="c${i}" aria-label="Завдання ${i+1}. ${t.t}. ${t.i}" style="background-image:url(${t.scene});${t.ar?"aspect-ratio:"+t.ar+";max-width:640px;margin:0 auto;width:100%":""}">${t.gears?gearsHTML(i,t):""}<div class="ov ${t.full?"":"wa"}" id="b${i}" style="${t.full?"left:0;top:0;width:100%;height:100%;pointer-events:none":"left:20.5%;top:32%;width:73%;height:42%"}"></div><button class="ov kov" id="k${i}" aria-label="Перевірити" style="${t.btn||"left:40%;top:77.5%;width:28.6%;height:12%"}"></button><span class="ov pov" id="p${i}" style="${t.pts||"left:88.8%;top:3.6%;width:9.6%;height:6.4%"}">1 б.</span><div class="ov fov" style="${t.fbp||"left:20%;top:90.8%;width:74%;height:6%"}"><span class="fb" id="f${i}"></span></div></section>`:`<section class="card" id="c${i}"><div class="hd"><span class="num">${i+1}</span><h2>${t.t}</h2><span class="pts" id="p${i}">1 б.</span></div><p class="ins">${t.i}</p><div id="b${i}"></div><div class="bar"><button class="chk" id="k${i}">✔ Перевірити</button><span class="fb" id="f${i}"></span></div></section>`).join("");
@@ -176,7 +188,7 @@ T.forEach((t,i)=>{const b=$("b"+i);t.build(b);
  $("k"+i).onclick=()=>{if(score[i]!==null)return;
   if(t.need&&!t.need(b)){const f=$("f"+i);f.textContent=t.needMsg||"Спершу виконай усе завдання.";f.className="fb tp";return}
   if(b.querySelector(".in")&&[...b.querySelectorAll(".in")].some(x=>!x.value.trim())){const f=$("f"+i);f.textContent="Заповни всі поля.";f.className="fb tp";return}
-  const s=t.check(b);score[i]=s;$("k"+i).disabled=true;$("p"+i).textContent=s===t.max?"1 / 1 б.":"0 / 1 б.";
+  const s=t.check(b);score[i]=s;try{REV[i]=t.rev?t.rev(b):null}catch(e){REV[i]=null}$("k"+i).disabled=true;$("p"+i).textContent=s===t.max?"1 / 1 б.":"0 / 1 б.";
   const f=$("f"+i);f.textContent=s===t.max?"Чудово! Усе правильно! 🎉":`Правильно: ${s} з ${t.max}.`+(t.note?" "+t.note:" Подивись на виправлення.");f.className="fb "+(s===t.max?"ok":"no");
   upd()}});
 function upd(){const d=score.filter(x=>x!==null).length;document.querySelectorAll(".scene .gr").forEach(g=>g.classList.toggle("on",+g.dataset.k<d));document.querySelectorAll(".scene .gcnt").forEach(g=>g.textContent=`${d} / ${T.length}`);$("pb").style.width=d/T.length*100+"%";$("pt").textContent=`${d} / ${T.length}`;
@@ -186,7 +198,7 @@ function upd(){const d=score.filter(x=>x!==null).length;document.querySelectorAl
 
 const SK="hw15_"+(who||"guest").toLowerCase()+"_";
 if((()=>{try{return localStorage.getItem(SK+"sent")}catch(e){}})()==="1"){$("sendInfo").textContent="Ти вже здавав(-ла) це ДЗ. Можна надіслати ще раз."}
-$("send").onclick=()=>{const fbS=$("fbS");
+$("send").onclick=async()=>{const fbS=$("fbS");
  const checked=score.map((v,i)=>v===null?null:i).filter(i=>i!==null);
  if(!checked.length){fbS.textContent="Спершу виконай і перевір хоча б одне завдання.";fbS.className="fb tp";return}
  const name=who||"Без імені",pts=score.filter((v,k)=>v!==null&&v===T[k].max).length,mx=T.length;
@@ -195,6 +207,7 @@ $("send").onclick=()=>{const fbS=$("fbS");
  let note=`⭐ Бали: ${pts} з ${mx}`+(checked.length<T.length?` (перевірено ${checked.length} із ${T.length} завдань)`:"")+"\n"+checked.map(i=>`${i+1}. ${T[i].t} — ${score[i]===T[i].max?"1 б. ✅":"0 б. (правильно "+score[i]+" з "+T[i].max+")"}`).join("\n");
  const d={type:"quiz_result",student:name,testName:TEST_NAME,testHref:location.pathname.split("/").pop()||"ukr-lesson-15-dz.html",correct:ok.length,answered:checked.length,total:T.length,wrongList,flaggedList:[],note};
  const b=$("send");b.disabled=true;fbS.textContent="Надсилаю…";fbS.className="fb tp";
+ try{d.reviewLink=reviewURL()+"#"+await packReview({v:1,s:name,t:TEST_NAME,d:new Date().toISOString(),r:`${pts} з ${mx} балів`,k:checked.map(i=>({n:i+1,t:T[i].t,p:`${score[i]} з ${T[i].max}`,i:REV[i]||[]}))})}catch(e){}
  fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)})
   .then(()=>{try{localStorage.setItem(SK+"sent","1")}catch(e){}$("sendInfo").textContent="";fbS.textContent=`✅ ДЗ здано! Учителька отримала твій результат: ${pts} з ${mx} балів.`;fbS.className="fb ok"})
   .catch(()=>{fbS.textContent="Не вдалося надіслати — перевір інтернет і натисни ще раз.";fbS.className="fb no"})

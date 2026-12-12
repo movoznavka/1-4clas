@@ -129,6 +129,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .board .w:hover{background:rgb(242 183 5 / .18)}
 .board .w.m{background:rgb(155 111 224 / .22);border-bottom-color:#5108b1}
 .board .w.wok{background:rgb(28 124 60 / .16);border-bottom-color:#1c7c3c}
+.board .w.wmiss{background:rgb(28 124 60 / .08);border-bottom:.35cqw dashed #1c7c3c}
 .board .w.wbad{background:rgb(200 16 46 / .2);border-bottom-color:#c8102e}
 .board .w .q{position:absolute;left:50%;bottom:100%;transform:translate(-50%,.5cqw);white-space:nowrap;font:800 1.15cqw/1 Nunito,sans-serif;color:#fff;background:#1c7c3c;border-radius:999px;padding:.3cqw .8cqw;animation:drop .35s}
 .board .bi4{font-size:2.3cqw;font-weight:700;padding:0 2.4cqw;border-radius:3cqw}
@@ -255,6 +256,10 @@ function stars(newK){const bar=$('#stars');bar.querySelectorAll('.gs,.bon').forE
   $$('.task[id^=t]').forEach(t=>t.classList.toggle('done',done.has(+t.id.slice(1))));
   $('#score').textContent=done.size+' / '+TOTAL;
   }
+/* одна перевірка на завдання: після «Перевірити» змінити відповідь не можна */
+const CHK=new Set(JSON.parse(store.get('chk')||'[]')),PTS={},REV={},MAXP={1:8,2:10,3:5,4:4,5:4,6:1};
+const TN={1:'Утвори неозначену форму',2:'«Що робити?» чи «що зробити?»',3:'Знайди інфінітиви в тексті',4:'Що я люблю робити взимку?',5:'Пригадай текст про «Щедрик»',6:'Листівка другові'};
+function fin(k,pts,rev){PTS[k]=pts;REV[k]=rev;if(!CHK.has(k)){CHK.add(k);store.set('chk',JSON.stringify([...CHK]))}award(k)}
 function award(k){if(!done.has(k)){done.add(k);store.set('done',JSON.stringify([...done]));stars(k)}}
 
 /* збереження полів */
@@ -265,13 +270,15 @@ const A1=[['колядують','колядувати'],['щедруємо','щ�
 const B1=[[283,339],[348,404],[411,466],[473,529],[537,592],[601,656],[665,721],[730,786]];
 $('#g1').insertAdjacentHTML('beforeend',A1.map(([v],i)=>{const [y0,y1]=B1[i];return `<input type="text" class="bi" id="i1_${i}" data-save="i1_${i}" autocomplete="off" spellcheck="false" aria-label="Неозначена форма до: ${v}" style="left:${693/1672*100}%;top:${(y0+4)/941*100}%;width:${638/1672*100}%;height:${(y1-y0-8)/941*100}%">`}).join(''));
 $$('#g1 input').forEach(e=>{const v=store.get(e.dataset.save);if(v!==null)e.value=v;e.addEventListener('input',()=>{store.set(e.dataset.save,e.value);e.classList.remove('ok','bad')})});
-function c1(){let ok=0;A1.forEach(([,a],i)=>{const e=$('#i1_'+i),good=nm(e.value)===a||(a==='вчити'&&nm(e.value)==='учити');e.classList.toggle('ok',good);e.classList.toggle('bad',!good&&!!e.value.trim());if(good)ok++});
-  if(ok===A1.length){say(1,'Молодець! Усі неозначені форми правильні.',1);award(1)}else say(1,`Правильно ${ok} з ${A1.length}. Згадай: неозначена форма відповідає на питання «що робити?» і закінчується на -ти.`,0)}
+function c1(re){if(!re&&A1.some((x,i)=>!$('#i1_'+i).value.trim())){say(1,'Заповни всі віконця.',0);return}
+  let ok=0;const rev=[];A1.forEach(([v,a],i)=>{const e=$('#i1_'+i),val=e.value.trim().split(' → ')[0],good=nm(val)===a||(a==='вчити'&&nm(val)==='учити');
+   e.readOnly=true;e.classList.toggle('ok',good);e.classList.toggle('bad',!good);if(good)ok++;else e.value=val+' → '+a;rev.push([v+' → …',val||'—',a,good])});
+  fin(1,ok,rev);say(1,ok===A1.length?'Молодець! Усі неозначені форми правильні.':`Правильно ${ok} з ${A1.length}. Після стрілки — правильна відповідь.`,ok===A1.length)}
 
 /* 2 */
 const W2=[['заспівати',1,[278,269,509,341]],['слухати',0,[529,269,749,341]],['привітати',1,[768,269,1010,341]],['писати',0,[1030,269,1224,341]],['почути',1,[1243,269,1437,341]],
 ['дарувати',0,[290,362,509,434]],['намалювати',1,[528,362,798,434]],['читати',0,[817,362,1009,434]],['створити',1,[1029,362,1255,434]],['грати',0,[1274,362,1456,434]]];
-let sel=null;const place={};const b2=$('#b2');
+let sel=null;const place=JSON.parse(store.get('place2')||'{}');const b2=$('#b2');
 b2.insertAdjacentHTML('beforeend',W2.map(([w,,r])=>`<button class="pw" data-w="${w}" aria-label="${w}" style="left:${(r[0]-3)/1672*100}%;top:${(r[1]-3)/941*100}%;width:${(r[2]-r[0]+6)/1672*100}%;height:${(r[3]-r[1]+6)/941*100}%"></button>`).join(''));
 function r2(){$$('#b2 .pw').forEach(b=>{const w=b.dataset.w,u=place[w]!==undefined;b.classList.toggle('used',u);b.classList.toggle('sel',sel===w);b.setAttribute('aria-pressed',sel===w);b.tabIndex=u?-1:0});
   b2.classList.toggle('picking',!!sel);
@@ -280,21 +287,24 @@ b2.addEventListener('click',e=>{if($('#t2').classList.contains('done'))return;
   const pc=e.target.closest('.pc');if(pc){e.stopPropagation();delete place[pc.dataset.w];sel=null;r2();return}
   const pw=e.target.closest('.pw');if(pw){if(place[pw.dataset.w]!==undefined)return;sel=sel===pw.dataset.w?null:pw.dataset.w;r2();return}
   const z=e.target.closest('.zone');if(z){if(!sel){say(2,'Спершу торкни слово вгорі.',1);return}place[sel]=+z.dataset.c;sel=null;r2()}});
-function c2(){const left=W2.filter(([w])=>place[w]===undefined).length;if(left){say(2,`Розстав усі слова: залишилось ${left}.`,0);return}
-  let bad=0;W2.forEach(([w,c])=>{const b=$(`#b2 .pc[data-w="${w}"]`);const g=place[w]===c;b.classList.toggle('ok',g);b.classList.toggle('bad',!g);if(!g)bad++});
-  if(!bad){say(2,'Усе правильно! «Що зробити?» — дія, доведена до кінця.',1);award(2)}else say(2,`Помилок: ${bad}. Поміркуй: дію вже завершено (що зробити?) чи вона триває (що робити?). Торкни червоне слово, щоб повернути його.`,0)}
+function c2(re){const left=W2.filter(([w])=>place[w]===undefined).length;if(left&&!re){say(2,`Розстав усі слова: залишилось ${left}.`,0);return}
+  store.set('place2',JSON.stringify(place));
+  let bad=0;const rev=[],C2=['що робити?','що зробити?'];W2.forEach(([w,c])=>{const b=$(`#b2 .pc[data-w="${w}"]`);const g=place[w]===c;if(b){b.classList.toggle('ok',g);b.classList.toggle('bad',!g)}if(!g)bad++;rev.push([w,place[w]===undefined?'—':C2[place[w]],C2[c],g])});
+  fin(2,W2.length-bad,rev);say(2,!bad?'Усе правильно! «Що зробити?» — дія, доведена до кінця.':`Помилок: ${bad}. Червоні слова стоять не в тій колонці: ${W2.filter(([w,c])=>place[w]!==c).map(([w,c])=>w+' — '+C2[c]).join(', ')}.`,!bad)}
 
 /* 3 */
 const T3='На Щедрий вечір діти люблять щедрувати. Вони ходять від хати до хати й співають щедрівки. Господарі раді почути добрі побажання. Малий Тарас уже вміє заспівати «Щедрика» без помилок. Мама обіцяла спекти пиріжки, щоб пригостити щедрувальників.';
 const OK3={'щедрувати':'що робити?','почути':'що зробити?','заспівати':'що зробити?','спекти':'що зробити?','пригостити':'що зробити?'};
 const WD3=[["На", 335, 323, 395, 384], ["Щедрий", 418, 323, 580, 384], ["вечір", 604, 323, 713, 384], ["діти", 733, 323, 822, 384], ["люблять", 844, 323, 1022, 384], ["щедрувати", 1046, 323, 1280, 384], ["Вони", 1305, 323, 1411, 384], ["ходять", 299, 398, 434, 457], ["від", 445, 398, 509, 457], ["хати", 517, 398, 610, 457], ["до", 620, 398, 679, 457], ["хати", 689, 398, 782, 457], ["й", 795, 398, 827, 457], ["співають", 839, 398, 1016, 457], ["щедрівки", 1027, 398, 1219, 457], ["Господарі", 1231, 398, 1426, 457], ["раді", 301, 473, 389, 534], ["почути", 406, 473, 546, 534], ["добрі", 561, 473, 676, 534], ["побажання", 694, 473, 924, 534], ["Малий", 943, 473, 1076, 534], ["Тарас", 1092, 473, 1218, 534], ["уже", 1232, 473, 1317, 534], ["вміє", 1334, 473, 1426, 534], ["заспівати", 300, 547, 485, 604], ["Щедрика", 495, 547, 721, 604], ["без", 730, 547, 805, 604], ["помилок", 815, 547, 995, 604], ["Мама", 1006, 547, 1120, 604], ["обіцяла", 1129, 547, 1282, 604], ["спекти", 1291, 547, 1425, 604], ["пиріжки", 300, 622, 468, 682], ["щоб", 479, 622, 567, 682], ["пригостити", 577, 622, 805, 682], ["щедрувальників", 817, 622, 1150, 682]];
 $('#txt3').insertAdjacentHTML('beforeend',WD3.map(([w,x0,y0,x1,y1])=>`<button class="w" data-w="${nm(w)}" aria-label="${w}" style="left:${x0/1672*100}%;top:${y0/941*100}%;width:${(x1-x0)/1672*100}%;height:${(y1-y0)/941*100}%"></button>`).join(''));
-$('#txt3').addEventListener('click',e=>{const w=e.target.closest('.w');if(!w||$('#t3').classList.contains('done'))return;w.classList.toggle('m');w.classList.remove('wok','wbad')});
-function c3(){const m=$$('#txt3 .w.m'),wrong=m.filter(w=>!OK3[w.dataset.w]),right=m.filter(w=>OK3[w.dataset.w]);
-  wrong.forEach(w=>{shake(w);w.classList.add('wbad');setTimeout(()=>w.classList.remove('wbad'),900)});
-  if(!wrong.length&&right.length===5){right.forEach(w=>{w.classList.add('wok');w.insertAdjacentHTML('beforeend',`<span class="q">${OK3[w.dataset.w]}</span>`)});say(3,'Усі 5 інфінітивів знайдено! «Ходять» і «співають» — дієслова теперішнього часу.',1);award(3)}
-  else if(wrong.length)say(3,`Слово «${wrong[0].getAttribute('aria-label')}» не в неозначеній формі. Зніми з нього позначку.`,0);
-  else say(3,`Знайдено ${right.length} з 5. Шукай ще слова, що відповідають на «що робити?» або «що зробити?».`,0)}
+$('#txt3').addEventListener('click',e=>{const w=e.target.closest('.w');if(!w||CHK.has(3))return;w.classList.toggle('m');w.classList.remove('wok','wbad');store.set('m3',JSON.stringify($$('#txt3 .w').map((x,i)=>x.classList.contains('m')?i:-1).filter(i=>i>=0)))});
+{const m3=JSON.parse(store.get('m3')||'[]'),ws=$$('#txt3 .w');m3.forEach(i=>ws[i]&&ws[i].classList.add('m'))}
+function c3(re){const m=$$('#txt3 .w.m');if(!m.length&&!re){say(3,'Торкни слова в неозначеній формі.',0);return}
+  const wrong=m.filter(w=>!OK3[w.dataset.w]),right=m.filter(w=>OK3[w.dataset.w]),rev=[];
+  wrong.forEach(w=>{w.classList.add('wbad');rev.push([w.getAttribute('aria-label'),'позначив(-ла)','не позначати — це не інфінітив',false])});
+  $$('#txt3 .w').filter(w=>OK3[w.dataset.w]).forEach(w=>{const f=w.classList.contains('m');w.classList.add(f?'wok':'wmiss');if(!w.querySelector('.q'))w.insertAdjacentHTML('beforeend',`<span class="q">${OK3[w.dataset.w]}</span>`);rev.push([w.getAttribute('aria-label'),f?'позначив(-ла)':'пропустив(-ла)','позначити ('+OK3[w.dataset.w]+')',f])});
+  const pts=Math.max(0,right.length-wrong.length);fin(3,pts,rev);
+  say(3,!wrong.length&&right.length===5?'Усі 5 інфінітивів знайдено! «Ходять» і «співають» — дієслова теперішнього часу.':`Знайдено ${right.length} з 5`+(wrong.length?`, зайвих: ${wrong.length}`:'')+'. Зеленим пунктиром — інфінітиви, які ти пропустив(ла).',!wrong.length&&right.length===5)}
 
 /* 4 */
 const S4=['Узимку я люблю','На свята я хочу','Я вже вмію','Наступного року я мрію'];
@@ -302,9 +312,10 @@ const INF=/(ти|тися|тись|чи|чись)$/,STOP=new Set(['ти','діт
 const B4=[[741,293,1441,372],[744,394,1442,474],[742,501,1442,581],[754,608,1443,689]];
 $('#f4').insertAdjacentHTML('beforeend',S4.map((x,i)=>{const [x0,y0,x1,y1]=B4[i];return `<input type="text" class="bi bi4" id="i4_${i}" data-save="i4_${i}" autocomplete="off" aria-label="${x}…" style="left:${(x0+6)/1672*100}%;top:${(y0+5)/941*100}%;width:${(x1-x0-12)/1672*100}%;height:${(y1-y0-10)/941*100}%">`}).join(''));
 $$('#f4 input').forEach(e=>{const v=store.get(e.dataset.save);if(v!==null)e.value=v;e.addEventListener('input',()=>{store.set(e.dataset.save,e.value);e.classList.remove('ok','bad')})});
-function c4(){let ok=0,msg='';S4.forEach((s,i)=>{const e=$('#i4_'+i),t=toks(e.value),f=t[0]||'';const g=f.length>2&&INF.test(f)&&!STOP.has(f);
-  e.classList.toggle('ok',g);e.classList.toggle('bad',!g);if(g)ok++;else if(!msg)msg=!t.length?`Допиши речення ${i+1}.`:`У реченні ${i+1} слово «${t[0]}» — не дієслово в неозначеній формі. Почни з дієслова на -ти (наприклад: «отримувати подарунки»).`});
-  if(ok===S4.length){say(4,'Гарні речення! Після «люблю, хочу, вмію, мрію» вжито неозначену форму.',1);award(4)}else say(4,msg,0)}
+function c4(re){if(!re&&S4.some((x,i)=>!$('#i4_'+i).value.trim())){say(4,'Допиши всі чотири речення.',0);return}
+  let ok=0;const rev=[];S4.forEach((s,i)=>{const e=$('#i4_'+i),t=toks(e.value),f=t[0]||'';const g=f.length>2&&INF.test(f)&&!STOP.has(f);
+   e.readOnly=true;e.classList.toggle('ok',g);e.classList.toggle('bad',!g);if(g)ok++;rev.push([s+' …',e.value.trim()||'—','почати з дієслова на -ти (наприклад: «кататися на санчатах»)',g])});
+  fin(4,ok,rev);say(4,ok===S4.length?'Гарні речення! Після «люблю, хочу, вмію, мрію» вжито неозначену форму.':`Правильно ${ok} з ${S4.length}. У червоних реченнях перше слово мало бути дієсловом на -ти.`,ok===S4.length)}
 
 /* 5 */
 /* варіант: [x0,y0,x1,y1, центр кружечка x] у пікселях картинки 1672×941 */
@@ -312,29 +323,30 @@ const Q5=[{q:'Що стало основою «Щедрика»?',ok:0,o:[['на
 {q:'Хто створив музичну обробку «Щедрика»?',ok:1,o:[['художник Микола Леонтович',275,417,685,479,313],['композитор Микола Леонтович',703,417,1124,479,741],['співак з іншої країни',1142,417,1447,479,1179]],cy:448},
 {q:'Як називають мелодію в багатьох країнах?',ok:2,o:[['«Jingle Bells»',330,564,632,626,369],['«Silent Night»',692,564,998,626,729],['«Carol of the Bells»',1062,564,1430,626,1100]],cy:594},
 {q:'Коли «Щедрик» лунає найчастіше?',ok:1,o:[['улітку',312,712,547,774,353],['у різдвяний час',598,712,938,774,639],['лише на шкільних уроках',990,712,1437,774,1030]],cy:743}];
-const ans5={};
+const ans5=JSON.parse(store.get('ans5')||'{}');
 $('#q5').insertAdjacentHTML('beforeend',Q5.map((Q,i)=>Q.o.map(([t,x0,y0,x1,y1,rx],j)=>`<button class="op5" data-q="${i}" data-j="${j}" role="radio" aria-checked="false" aria-label="${i+1}. ${Q.q} — ${t}" style="left:${x0/1672*100}%;top:${y0/941*100}%;width:${(x1-x0)/1672*100}%;height:${(y1-y0)/941*100}%"><i class="dot" style="left:${(rx-x0)/(x1-x0)*100}%"></i></button>`).join('')).join(''));
 function r5(){$$('#q5 .op5').forEach(b=>{const on=ans5[b.dataset.q]===+b.dataset.j;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.classList.remove('wok','wbad')})}
-$('#q5').addEventListener('click',e=>{const b=e.target.closest('.op5');if(!b||$('#t5').classList.contains('done'))return;ans5[b.dataset.q]=+b.dataset.j;r5();store.set('try5','1')});
-function c5(){const left=Q5.filter((_,i)=>ans5[i]===undefined).length;if(left){say(5,`Обери відповідь на кожне питання: залишилось ${left}.`,0);return}
-  let bad=[];Q5.forEach((Q,i)=>{const b=$(`#q5 .op5[data-q="${i}"][data-j="${ans5[i]}"]`),g=ans5[i]===Q.ok;b.classList.add(g?'wok':'wbad');if(!g)bad.push(i+1)});
-  if(!bad.length){say(5,'Усі відповіді правильні! Ти уважно читав(ла) текст.',1);award(5)}
-  else say(5,`Перевір ${bad.length>1?'питання':'питання'} ${bad.join(', ')}. Пригадай текст уроку й обери іншу відповідь.`,0)}
+$('#q5').addEventListener('click',e=>{const b=e.target.closest('.op5');if(!b||CHK.has(5))return;ans5[b.dataset.q]=+b.dataset.j;r5();store.set('ans5',JSON.stringify(ans5));store.set('try5','1')});r5();
+function c5(re){const left=Q5.filter((_,i)=>ans5[i]===undefined).length;if(left&&!re){say(5,`Обери відповідь на кожне питання: залишилось ${left}.`,0);return}
+  let bad=[];const rev=[];Q5.forEach((Q,i)=>{const g=ans5[i]===Q.ok,b=$(`#q5 .op5[data-q="${i}"][data-j="${ans5[i]}"]`),c=$(`#q5 .op5[data-q="${i}"][data-j="${Q.ok}"]`);
+   if(b)b.classList.add(g?'wok':'wbad');if(!g){c.classList.add('wok');bad.push(i+1)}rev.push([(i+1)+'. '+Q.q,ans5[i]===undefined?'—':Q.o[ans5[i]][0],Q.o[Q.ok][0],g])});
+  fin(5,Q5.length-bad.length,rev);say(5,!bad.length?'Усі відповіді правильні! Ти уважно читав(ла) текст.':`Правильно ${Q5.length-bad.length} з ${Q5.length}. Зеленим позначено правильні відповіді.`,!bad.length)}
 
 /* 6 */
 const infs=s=>[...new Set(toks(s).filter(w=>w.length>3&&INF.test(w)&&!STOP.has(w)))];
 function show6(){const f=infs($('#txt6').value);$('#found6').innerHTML=f.length?'Знайдені дієслова на -ти: '+f.map(w=>`<i>${w}</i>`).join(''):''}
 $('#txt6').addEventListener('input',()=>{$('#txt6').classList.remove('ok','bad');show6()});show6();
-function c6(){const v=$('#txt6').value,s=v.split(/[.!?…]+/).filter(x=>toks(x).length>=2),f=infs(v),e=$('#txt6');let m='';
-  if(s.length<4)m=`Речень поки ${s.length}. Напиши щонайменше 4 речення й постав крапки в кінці.`;
-  else if(!toks(v).some(w=>w.startsWith('щедрик')))m='Згадай у листівці назву «Щедрик».';
-  else if(f.length<3)m=`Дієслів у неозначеній формі поки ${f.length}. Потрібно щонайменше 3 — підглянь у довідку.`;
-  else if(!/^[^\p{L}]*\p{Lu}/u.test(v))m='Почни листівку з великої літери.';
-  e.classList.toggle('ok',!m);e.classList.toggle('bad',!!m);
-  if(m){say(6,m,0);shake(e)}else{say(6,'Чудова листівка! Прочитай її вголос рідним.',1);award(6)}}
+function c6(re){const v=$('#txt6').value,s=v.split(/[.!?…]+/).filter(x=>toks(x).length>=2),f=infs(v),e=$('#txt6');let m='';
+  if(!v.trim()&&!re){say(6,'Напиши листівку.',0);return}
+  if(s.length<4)m=`Речень ${s.length}, а потрібно щонайменше 4.`;
+  else if(!toks(v).some(w=>w.startsWith('щедрик')))m='У листівці не згадано назву «Щедрик».';
+  else if(f.length<3)m=`Дієслів у неозначеній формі ${f.length}, а потрібно щонайменше 3.`;
+  else if(!/^[^\p{L}]*\p{Lu}/u.test(v))m='Листівку треба починати з великої літери.';
+  e.readOnly=true;e.classList.toggle('ok',!m);e.classList.toggle('bad',!!m);
+  fin(6,m?0:1,[['Листівка другові',v.trim()||'—',m?m:'усі вимоги виконано',!m]]);say(6,m?m:'Чудова листівка! Прочитай її вголос рідним.',!m)}
 
 const C={1:c1,2:c2,3:c3,4:c4,5:c5,6:c6};
-$$('[data-check]').forEach(b=>b.addEventListener('click',()=>C[b.dataset.check]()));
+$$('[data-check]').forEach(b=>b.addEventListener('click',()=>{if(!CHK.has(+b.dataset.check))C[b.dataset.check]()}));
 
 /* хто виконує */
 if(HW_NO){$('#hwb').textContent='ДЗ '+HW_NO;$('#hwb').hidden=false}
@@ -344,24 +356,25 @@ const flags=new Set();
 const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 let sent=store.get('sent')==='1';
 if(sent){$('#send').classList.add('sent');$('#send').setAttribute('aria-label','ДЗ здано · надіслати ще раз')}
-$('#send').addEventListener('click',()=>{
+function b64u(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function packReview(o){const j=JSON.stringify(o);try{if(window.CompressionStream){const st=new Blob([j]).stream().pipeThrough(new CompressionStream("deflate-raw"));return "z"+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return "j"+b64u(new TextEncoder().encode(j))}
+function reviewURL(){return new URL("ukr-review.html",location.href).href.split("#")[0].split("?")[0]}
+$('#send').addEventListener('click',async()=>{
   const name=student||'Без імені';
-  const K=[1,2,3,4,5,6];
-  const answered=K.filter(k=>done.has(k)||tries[k]||store.get('try'+k)).length;
-  if(!answered){say('S','Спершу виконай хоча б одне завдання.',0);return}
-  const wrongList=K.filter(k=>!done.has(k)&&(tries[k]||store.get('try'+k))).map(k=>TASK_NAMES[k]);
-  const m=K.filter(k=>mist[k]).map(k=>k+' — '+mist[k]);
-  let note='';
-  if(m.length)note+='⚠️ Помилялися до правильної відповіді: '+m.join('; ')+'\n';
+  const K=[1,2,3,4,5,6],ks=K.filter(k=>CHK.has(k));
+  if(!ks.length){say('S','Спершу виконай і перевір хоча б одне завдання.',0);return}
+  const pts=ks.reduce((a,k)=>a+PTS[k],0),mx=K.reduce((a,k)=>a+MAXP[k],0);
+  let note='⭐ Бали: '+pts+' з '+mx+'\n'+K.map(k=>k+'. '+TN[k]+' — '+(CHK.has(k)?PTS[k]+'/'+MAXP[k]:'не виконано')).join('\n')+'\n';
   const s4=S4.map((x,i)=>{const v=$('#i4_'+i).value.trim();return v?(i+1)+'. '+x+' '+v:''}).filter(Boolean);
   if(s4.length)note+='✍️ Завдання 4:\n'+esc(s4.join('\n'))+'\n';
   const t6=$('#txt6').value.trim();
   if(t6)note+='✍️ Листівка:\n'+esc(t6.length>1500?t6.slice(0,1500)+'…':t6)+'\n';
   const d={type:'quiz_result',student:name,testName:TEST_NAME,testHref:location.pathname.split('/').pop()||'ukr-lesson-13-dz.html',
-    correct:K.filter(k=>done.has(k)).length,answered,total:K.length,wrongList,flaggedList:[...flags].sort().map(k=>TASK_NAMES[k]),note:note.trim()};
+    correct:ks.filter(k=>PTS[k]===MAXP[k]).length,answered:ks.length,total:K.length,wrongList:ks.filter(k=>PTS[k]<MAXP[k]).map(k=>TASK_NAMES[k]),flaggedList:[...flags].sort().map(k=>TASK_NAMES[k]),note:note.trim()};
   const b=$('#send');b.disabled=true;say('S','Надсилаю…',1);
+  try{d.reviewLink=reviewURL()+'#'+await packReview({v:1,s:name,t:TEST_NAME,d:new Date().toISOString(),r:pts+' з '+mx+' балів',k:ks.map(k=>({n:k,t:TN[k],p:PTS[k]+' з '+MAXP[k],i:REV[k]}))})}catch(e){}
   fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
-    .then(()=>{sent=true;store.set('sent','1');b.classList.add('sent');say('S','✅ ДЗ здано!  Учителька отримала твій результат: '+d.correct+' з '+d.total+'.',1)})
+    .then(()=>{sent=true;store.set('sent','1');b.classList.add('sent');say('S','✅ ДЗ здано! Учителька отримала твій результат: '+pts+' з '+mx+' балів.',1)})
     .catch(()=>{say('S','Не вдалося надіслати — перевір інтернет і натисни ще раз.',0)})
     .finally(()=>{b.disabled=false});
 });
@@ -369,6 +382,8 @@ $('#send').addEventListener('click',()=>{
 $$('[data-check]').forEach(b=>b.addEventListener('click',()=>store.set('try'+b.dataset.check,'1')));
 
 r2();stars();
+/* після оновлення сторінки перевірені завдання лишаються заблокованими */
+[...CHK].sort().forEach(k=>{try{C[k](true)}catch(e){}});
 }
 </script>
 </body>

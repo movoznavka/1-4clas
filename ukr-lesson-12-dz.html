@@ -210,7 +210,7 @@ mark{background:none;color:#C0272D;font-weight:800}
   </div>
   <div class="sb-f" id="sbF" aria-live="polite"></div>
 </section>
-<section class="fin" id="fin" hidden><div class="big">🏆 Молодець! Домашнє завдання виконано!</div><p>Ти вмієш називати дати: <b>Яке сьогодні число?</b> і <b>Коли?</b></p><button class="re" id="again">🔄 Пройти ще раз</button></section>
+<section class="fin" id="fin" hidden><div class="big">🏆 Молодець! Домашнє завдання виконано!</div><p>Ти вмієш називати дати: <b>Яке сьогодні число?</b> і <b>Коли?</b></p><p>Тепер натисни «Здати ДЗ», щоб учителька отримала результат.</p></section>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -262,8 +262,8 @@ function pairs(L,Rr,ans,cb,all){
  const cl=()=>{[...L,...Rr].forEach(e=>e.classList.remove("sel"));sl=sr=null};
  const tr=()=>{ if(sl==null||sr==null)return;
   const a=L[sl],b=Rr[sr];
-  if(ans[sl]===sr){a.classList.add("ok");b.classList.add("ok");a.dataset.d=b.dataset.d="1";done++;cb(sl,sr,true);conf(b);if(done===L.length)all&&all()}
-  else{[a,b].forEach(e=>{e.classList.add("no","shk");setTimeout(()=>e.classList.remove("no","shk"),600)});cb(sl,sr,false)}
+  if(ans[sl]===sr){a.classList.add("ok");b.classList.add("ok");a.dataset.d=b.dataset.d="1";done++;cb(sl,sr,true,sr);conf(b);if(done===L.length)all&&all()}
+  else{const cr=ans[sl],c=Rr[cr];b.classList.add("shk");setTimeout(()=>b.classList.remove("shk"),600);a.classList.add("no");c.classList.add("no");a.dataset.d=c.dataset.d="1";done++;cb(sl,cr,false,sr);if(done===L.length)all&&all()}
   cl()};
  L.forEach((e,i)=>e.onclick=()=>{if(e.dataset.d)return;L.forEach(x=>x.classList.remove("sel"));e.classList.add("sel");sl=i;tr()});
  Rr.forEach((e,i)=>e.onclick=()=>{if(e.dataset.d)return;Rr.forEach(x=>x.classList.remove("sel"));e.classList.add("sel");sr=i;tr()});
@@ -278,20 +278,25 @@ function qscene(el,cfg){
  const cal=(d,m)=>`<div class="a" style="${B(g.cal)}display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(${g.rot}deg);${T};line-height:1;pointer-events:none"><b style="font-size:clamp(9px,${g.df||4.4}cqw,80px);color:${g.cc||"inherit"}">${d}</b><span style="font-size:clamp(6px,${g.mf||2.1}cqw,38px);${g.up?"text-transform:uppercase":""}">${m}</span></div>`;
  const R=()=>{
   const prog=!g.prog?"":`<div class="a" style="${B(g.prog)}display:flex;gap:1.7%">${I.map((_,i)=>`<i style="flex:1;border-radius:99px;background:${i<k?"#8A2BE2":i===k?"#B79BDB":"#E6D6F5"}"></i>`).join("")}</div>`;
-  if(k>=I.length){el.innerHTML=(cfg.head?cfg.head(k,P,W,H):"")+prog+`<div class="a" style="${B(g.q)}display:grid;place-items:center;text-align:center;white-space:nowrap;${T};font-size:clamp(7px,${g.qf?g.qf-.4:3.4}cqw,60px)"><span>${cfg.fin||"Чудово! 🎉"}</span></div>`+(g.cal?cal("🎁",""):"")+(cfg.end?cfg.end(B,T,g):"");corner(el,W,H,"🔄 Ще раз",()=>{k=0;R()});return}
+  if(k>=I.length){const tid=+el.id.slice(1),rt=REV[tid].filter(x=>x[3]).length;el.innerHTML=(cfg.head?cfg.head(k,P,W,H):"")+prog+`<div class="a" style="${B(g.q)}display:grid;place-items:center;text-align:center;white-space:nowrap;${T};font-size:clamp(7px,${g.qf?g.qf-.4:3.4}cqw,60px)"><span>${rt===I.length?(cfg.fin||"Чудово! 🎉"):"Готово! Правильно: "+rt+" з "+I.length}</span></div>`+(g.cal?cal("🎁",""):"")+(cfg.end?cfg.end(B,T,g):"");return}
   const it=I[k],o=sh(it.o.map((t,i)=>({t,c:i===0}))),L=Math.max(...it.o.map(x=>x.length)),fz=L>18?2.1:L>12?2.8:L<=3?4.2:3.3;
   const q=t=>t.replace("…",`<b style="color:#2E8B57">${it.o[0]}</b>`);
   el.innerHTML=(cfg.head?cfg.head(k,P,W,H):"")+prog+`<div class="a" id="qq" style="${B(g.q)}display:grid;place-items:center;text-align:center;${T};font-size:clamp(7px,${g.qf||(it.q.length>38?3.0:it.q.length>26?3.4:3.9)}cqw,70px);line-height:1.1;padding:0 3cqw"><span>${it.q}</span></div>${g.hint?`<div class="a" style="${B(g.hint)}display:grid;place-items:center;white-space:nowrap;${T};font-size:clamp(6px,${g.hf||2.5}cqw,44px)"><span>${it.hint}</span></div>`:""}<div class="a" style="${B(g.chips)}display:${g.grid?"grid":"flex"};${g.grid?`grid-template-columns:${g.grid};column-gap:${g.cg||0}cqw;`:""}${g.wrap?"flex-wrap:wrap;align-content:center;":""}align-items:center;justify-content:center;gap:${g.grid?"0 "+(g.cg||0)+"cqw":g.wrap?"1.2cqw 2cqw":"2cqw"};padding:${g.grid?0:"0 1cqw"}">${o.map((x,i)=>`<button class="e5c qo${g.wrap?" qw":""}${g.grid||g.slots?" qg":""}" data-i="${i}" style="font-size:clamp(6px,${g.wrap||g.grid||g.slots?cfg.fz||3.3:fz}cqw,70px);${g.slots?"position:absolute;"+P(W,H,...g.slots[i]):""}">${x.t}</button>`).join("")}</div>`+(g.cal?cal(it.d,it.m):"");
   const bs=[...el.querySelectorAll(".qo")];
-  bs.forEach((b,i)=>b.onclick=()=>{
-   if(o[i].c){b.classList.add("ok");bs.forEach(x=>x.disabled=true);el.querySelector("#qq span").innerHTML=q(it.q);el.querySelector("#qq").style.fontSize=it.q.includes("…")?`clamp(7px,${g.qf?g.qf-.3:2.9}cqw,52px)`:el.querySelector("#qq").style.fontSize;conf(b);cfg.onok&&cfg.onok(k);setTimeout(()=>{k++;R()},1400)}
-   else{b.classList.add("no");b.disabled=true}});
+  bs.forEach((b,i)=>b.onclick=()=>{if(b.disabled)return;
+   const good=o[i].c,tid=+el.id.slice(1);bs.forEach(x=>x.disabled=true);
+   rec(tid,(tid===5?(k+1)+". ":"")+it.q,b.textContent,it.o[0],good);
+   if(good){b.classList.add("ok");conf(b)}else{b.classList.add("no");bs[o.findIndex(x=>x.c)].classList.add("ok")}
+   el.querySelector("#qq span").innerHTML=q(it.q);el.querySelector("#qq").style.fontSize=it.q.includes("…")?`clamp(7px,${g.qf?g.qf-.3:2.9}cqw,52px)`:el.querySelector("#qq").style.fontSize;
+   cfg.onok&&cfg.onok(k);setTimeout(()=>{k++;R()},good?1400:2300)});
  };
  R();
 }
 
 /* ===== ДОМАШНЄ ЗАВДАННЯ ===== */
 const done=new Set();
+/* відповіді учня для розбору: REV[завдання] = [[питання, відповідь, правильна, чи правильно]] */
+const REV={1:[],2:[],3:[],4:[],5:[]};const rec=(t,q,a,c,ok)=>REV[t].push([q,a,c,ok]);
 const mark=i=>{done.add(i);$("cnt").textContent=done.size;document.querySelectorAll("#hd .dt").forEach((d,i)=>d.classList.toggle("on",i<done.size));if(done.size===5)$("fin").hidden=false};
 const bad=s=>s.replace(/(е)$/,"ий");
 const D=(n,m)=>({n,m,nom:`${ORD(n)} ${m}`});
@@ -299,12 +304,12 @@ const wrongN=(n,m)=>`${bad(ORD(n))} ${m}`;
 const END=i=>(el,again)=>{el.innerHTML=`<div class="big">Завдання ${i} виконано! 🎉</div><button class="re">🔄 Ще раз</button>`;el.querySelector(".re").onclick=again;mark(i)};
 /* 1 */
 qscene($("h1"),{W:1672,H:941,fz:3.1,fin:"Усі дати правильні! 🎉",onok:k=>{if(k===4)mark(1)},
- end:(B,T,g)=>`<div class="a" style="${B(g.hint)}display:grid;place-items:center;white-space:nowrap;${T};font-size:clamp(6px,2.4cqw,44px)"><span>Молодець! ✔</span></div><div class="a" style="${B(g.chips)}display:grid;grid-template-columns:${g.grid};column-gap:${g.cg}cqw;pointer-events:none">${["⭐","🏆","🎉"].map(x=>`<span style="display:grid;place-items:center;font-size:clamp(14px,7cqw,120px)">${x}</span>`).join("")}</div>`,
+ end:(B,T,g)=>`<div class="a" style="${B(g.hint)}display:grid;place-items:center;white-space:nowrap;${T};font-size:clamp(6px,2.4cqw,44px)"><span>Завдання виконано ✔</span></div><div class="a" style="${B(g.chips)}display:grid;grid-template-columns:${g.grid};column-gap:${g.cg}cqw;pointer-events:none">${["⭐","🏆","🎉"].map(x=>`<span style="display:grid;place-items:center;font-size:clamp(14px,7cqw,120px)">${x}</span>`).join("")}</div>`,
  g:{prog:null,q:[262,205,1160,92],qf:3.3,hint:[772,395,356,76],hf:2.4,chips:[46,531,1580,134],cal:[582,372,150,104],rot:-6,up:false,grid:"30.5cqw 31.64cqw 30.32cqw",cg:1.0},
  items:[[5,"травня"],[12,"жовтня"],[21,"березня"],[30,"листопада"],[8,"лютого"]].map(([n,m])=>({q:`Яке сьогодні число? ${n} ${m}.`,hint:"Сьогодні …",d:String(n),m:"",o:[`${ORD(n)} ${m}`,`${GEN(n)} ${m}`,wrongN(n,m)]}))});
 /* 2 */
 qscene($("h2"),{W:1672,H:941,fz:3.1,fin:"Усі дати правильні! 🎉",onok:k=>{if(k===4)mark(2)},
- end:(B,T,g)=>`<div class="a" style="${B(g.hint)}display:grid;place-items:center;white-space:nowrap;${T};font-size:clamp(6px,2.4cqw,44px)"><span>Молодець! ✔</span></div><div class="a" style="${B(g.chips)}display:grid;grid-template-columns:${g.grid};column-gap:${g.cg}cqw;pointer-events:none">${["⭐","🏆","🎉"].map(x=>`<span style="display:grid;place-items:center;font-size:clamp(14px,7cqw,120px)">${x}</span>`).join("")}</div>`,
+ end:(B,T,g)=>`<div class="a" style="${B(g.hint)}display:grid;place-items:center;white-space:nowrap;${T};font-size:clamp(6px,2.4cqw,44px)"><span>Завдання виконано ✔</span></div><div class="a" style="${B(g.chips)}display:grid;grid-template-columns:${g.grid};column-gap:${g.cg}cqw;pointer-events:none">${["⭐","🏆","🎉"].map(x=>`<span style="display:grid;place-items:center;font-size:clamp(14px,7cqw,120px)">${x}</span>`).join("")}</div>`,
  g:{prog:null,q:[420,195,840,100],qf:3.7,hint:[545,380,730,76],hf:2.6,chips:[46,508,1580,134],cal:[384,386,132,76],rot:-6,up:false,grid:"31.1cqw 30.26cqw 31.1cqw",cg:1.0},
  items:[[7,"липня"],[19,"квітня"],[23,"серпня"],[31,"грудня"],[2,"червня"]].map(([n,m])=>({q:`Коли? ${n} ${m}.`,hint:"Мій день народження — …",d:String(n),m:"",o:[`${GEN(n)} ${m}`,`${ORD(n)} ${m}`,wrongN(n,m)]}))});
 /* 3 */
@@ -315,8 +320,8 @@ function hw3(){
  Y.map((y,i)=>`<button class="a hit" data-s="L" aria-label="${LT[i]}" style="${P(W,H,104,y-50,622,100)}"></button>`).join("")+
  Y.map((y,i)=>`<button class="a hit" data-s="R" aria-label="${RT[i]}" style="${P(W,H,830,y-50,622,100)}"></button>`).join("");
  const L=[...el.querySelectorAll('[data-s="L"]')],Rr=[...el.querySelectorAll('[data-s="R"]')],svg=el.querySelector("svg");
- pairs(L,Rr,ans,(l,r,ok)=>{if(ok)svg.insertAdjacentHTML("beforeend",`<line x1="705" y1="${Y[l]}" x2="852" y2="${Y[r]}" stroke="#2E8B57" stroke-width="9" stroke-linecap="round"/>`)},
-  ()=>{el.insertAdjacentHTML("beforeend",`<div class="a" style="${P(W,H,330,848,876,72)}display:grid;place-items:center;background:#fff;border-radius:99px;font:800 clamp(8px,2.6cqw,40px)/1 'Baloo 2',sans-serif;color:#2E8B57;white-space:nowrap;pointer-events:none;box-shadow:0 .5cqw 1cqw -.5cqw rgba(0,0,0,.3)">Усі пари знайдені! 🎉</div>`);corner(el,W,H,"🔄 Ще раз",hw3);mark(3)});
+ pairs(L,Rr,ans,(l,r,ok,chosen)=>{rec(3,LT[l]+" — …",RT[chosen],RT[r],ok);svg.insertAdjacentHTML("beforeend",`<line x1="705" y1="${Y[l]}" x2="852" y2="${Y[r]}" stroke="${ok?"#2E8B57":"#E5484D"}" stroke-width="9" stroke-linecap="round"${ok?"":` stroke-dasharray="18 14"`}/>`)},
+  ()=>{const rt=REV[3].filter(x=>x[3]).length;el.insertAdjacentHTML("beforeend",`<div class="a" style="${P(W,H,330,848,876,72)}display:grid;place-items:center;background:#fff;border-radius:99px;font:800 clamp(8px,2.6cqw,40px)/1 'Baloo 2',sans-serif;color:${rt===5?"#2E8B57":"#B0166F"};white-space:nowrap;pointer-events:none;box-shadow:0 .5cqw 1cqw -.5cqw rgba(0,0,0,.3)">${rt===5?"Усі пари знайдені! 🎉":"Правильних пар: "+rt+" з 5"}</div>`);mark(3)});
 }
 hw3();
 /* 4 */
@@ -339,7 +344,7 @@ qscene($("h5"),{W:1671,H:941,fz:2.7,end:(B,T,g)=>g.slots.map((s,i)=>`<div class=
  ["Концерт буде третього червня.","Концерт буде третє червня.","Концерт буде третій червня.",3,"червня"],
  ["Сьогодні дванадцяте жовтня.","Сьогодні дванадцятого жовтня.","Сьогодні дванадцятий жовтня.",12,"жовтня"],
  ["Свято буде двадцять першого квітня.","Свято буде двадцять перше квітня.","Свято буде двадцять перший квітня.",21,"квітня"]].map(a=>({q:"Яке речення правильне?",o:a.slice(0,3),d:String(a[3]),m:a[4]}))});
-$("again").onclick=()=>location.reload();
+
 
 </script>
 <style>
@@ -378,16 +383,20 @@ const box=document.getElementById('sendbox'),btn=document.getElementById('send')
 /* лічильник виконаних (done — множина з основного скрипту) */
 const upd=()=>{n.textContent=done.size;box.classList.toggle('ready',done.size===5)};
 new MutationObserver(upd).observe(document.getElementById('cnt'),{childList:true,characterData:true,subtree:true});upd();
-btn.addEventListener('click',()=>{
-  const K=[1,2,3,4,5],answered=K.filter(k=>done.has(k)||touched.has(k)).length;
-  if(!answered){fb.textContent='Спершу виконай хоча б одне завдання.';return}
-  const m=K.filter(k=>mist[k]).map(k=>k+' — '+mist[k]);
+function b64u(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function packReview(o){const j=JSON.stringify(o);try{if(window.CompressionStream){const st=new Blob([j]).stream().pipeThrough(new CompressionStream("deflate-raw"));return "z"+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return "j"+b64u(new TextEncoder().encode(j))}
+function reviewURL(){return new URL("ukr-review.html",location.href).href.split("#")[0].split("?")[0]}
+btn.addEventListener('click',async()=>{
+  const K=[1,2,3,4,5],MAXQ={1:5,2:5,3:5,4:6,5:5},TN={1:'Яке сьогодні число?',2:'Коли?',3:'З’єднай пару',4:'Важливі дати',5:'Яке речення правильне?'};
+  const ks=K.filter(k=>REV[k].length);if(!ks.length){fb.textContent='Спершу виконай хоча б одне завдання.';return}
+  const rt=k=>REV[k].filter(x=>x[3]).length,pts=K.reduce((a,k)=>a+rt(k),0),mx=K.reduce((a,k)=>a+MAXQ[k],0);
+  const note='⭐ Правильних відповідей: '+pts+' з '+mx+'\n'+K.map(k=>k+'. '+TN[k]+' — '+(REV[k].length?rt(k)+'/'+MAXQ[k]+(done.has(k)?'':' (не завершено)'):'не виконано')).join('\n');
   const d={type:'quiz_result',student:student||'Без імені',testName:TEST_NAME,testHref:location.pathname.split('/').pop()||'ukr-lesson-12-dz.html',
-    correct:done.size,answered,total:5,wrongList:K.filter(k=>!done.has(k)&&touched.has(k)).map(k=>NAMES[k]),flaggedList:[],
-    note:m.length?'⚠️ Помилялися до правильної відповіді: '+m.join('; '):''};
+    correct:K.filter(k=>done.has(k)&&rt(k)===MAXQ[k]).length,answered:ks.length,total:5,wrongList:ks.filter(k=>rt(k)<REV[k].length||!done.has(k)).map(k=>NAMES[k]),flaggedList:[],note};
   btn.disabled=true;fb.textContent='Надсилаю…';
+  try{d.reviewLink=reviewURL()+'#'+await packReview({v:1,s:d.student,t:TEST_NAME,d:new Date().toISOString(),r:pts+' з '+mx+' правильних',k:ks.map(k=>({n:k,t:TN[k]+(done.has(k)?'':' (не завершено)'),p:rt(k)+' з '+MAXQ[k],i:REV[k]}))})}catch(e){}
   fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
-    .then(()=>{btn.classList.add('sent');fb.textContent='✅ ДЗ здано!  Учителька отримала твій результат: '+d.correct+' з 5.'})
+    .then(()=>{btn.classList.add('sent');fb.textContent='✅ ДЗ здано! Учителька отримала твій результат.'})
     .catch(()=>{fb.textContent='Не вдалося надіслати — перевір інтернет і натисни ще раз.'})
     .finally(()=>{btn.disabled=false});
 });

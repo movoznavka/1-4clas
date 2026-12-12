@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Розбір відповідей</title>
+<style>
+:root{--bg:#EEF5FD;--card:#fff;--ink:#1D2A4D;--soft:#6B7790;--ok:#2E8B57;--okbg:#E6F6EC;--bad:#D63B40;--badbg:#FDECEC;--line:#DCE7F5;--blue:#2F7FD6}
+@media (prefers-color-scheme:dark){:root{--bg:#141A27;--card:#1F2738;--ink:#EAF0FB;--soft:#9FB0CC;--okbg:#1D3A2A;--badbg:#42222A;--line:#33405A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:14px 12px 40px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.top{background:linear-gradient(150deg,#4FA8EE,#2F6FD6);color:#fff;border-radius:20px;padding:16px 18px}
+.top .eb{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.85;font-weight:700}
+.top h1{margin:4px 0 8px;font-size:clamp(19px,4.6vw,25px);line-height:1.2}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px}
+.meta span{background:rgba(255,255,255,.2);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.bar button.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.bar .sum{margin-left:auto;color:var(--soft);font-size:14px;font-weight:700}
+.task{background:var(--card);border-radius:18px;padding:14px 14px 8px;box-shadow:0 10px 22px -18px rgba(20,40,80,.6)}
+.th{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.th .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:800}
+.th h2{margin:0;font-size:17px;line-height:1.25;flex:1}
+.th .p{flex:none;font-weight:800;font-size:14px;border-radius:999px;padding:3px 10px;background:var(--badbg);color:var(--bad)}
+.th .p.full{background:var(--okbg);color:var(--ok)}
+.it{display:grid;grid-template-columns:26px 1fr;gap:2px 8px;padding:9px 4px;border-top:1px dashed var(--line)}
+.it .m{grid-row:span 3;font-size:18px;line-height:1.3}
+.it .q{font-weight:700}
+.it .a,.it .c{font-size:15px}
+.it .a b{color:var(--ok)}.it.x .a b{color:var(--bad)}
+.it .c{color:var(--ok);font-weight:700}
+.it.x{background:var(--badbg);border-radius:10px;border-top-color:transparent}
+.only-bad .it.ok{display:none}
+.only-bad .task.allok{display:none}
+.lbl{color:var(--soft);font-weight:600}
+.err{background:var(--card);border-radius:18px;padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="err">Завантажую розбір…</div></div>
+<script>
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function unpack(h){
+  const kind=h[0],u=unb64u(h.slice(1));
+  if(kind==='z'){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
+  return JSON.parse(new TextDecoder().decode(u));
+}
+function fmtDate(iso){try{return new Date(iso).toLocaleString('uk-UA',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function render(o){
+  document.title='Розбір · '+(o.s||'')+' · '+(o.t||'');
+  let bad=0,all=0;
+  const tasks=(o.k||[]).map(t=>{
+    const items=t.i||[];const nb=items.filter(x=>!x[3]).length;bad+=nb;all+=items.length;
+    return `<section class="task${nb?'':' allok'}"><div class="th"><span class="n">${esc(t.n)}</span><h2>${esc(t.t)}</h2><span class="p${nb?'':' full'}">${esc(t.p)}</span></div>`+
+      (items.length?items.map(x=>`<div class="it ${x[3]?'ok':'x'}"><span class="m">${x[3]?'✅':'❌'}</span><div class="q">${esc(x[0])}</div><div class="a"><span class="lbl">Відповідь учня:</span> <b>${esc(x[1])}</b></div>${x[3]?'':`<div class="c">Правильно: ${esc(x[2])}</div>`}</div>`).join(''):'<p class="lbl">Детального розбору для цього завдання немає.</p>')+
+      `</section>`;
+  }).join('');
+  app.innerHTML=`<header class="top"><div class="eb">Розбір відповідей</div><h1>${esc(o.t)}</h1><div class="meta"><span>👤 ${esc(o.s)}</span>${o.r?`<span>⭐ ${esc(o.r)}</span>`:''}${o.d?`<span>🕒 ${esc(fmtDate(o.d))}</span>`:''}</div></header>
+  <div class="bar"><button type="button" class="on" data-f="all">Усі відповіді</button><button type="button" data-f="bad">Лише помилки (${bad})</button><span class="sum">Правильно: ${all-bad} з ${all}</span></div>
+  <div id="list">${tasks||'<div class="err">Учень не перевірив жодного завдання.</div>'}</div>`;
+  app.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{app.querySelectorAll('.bar button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('list').classList.toggle('only-bad',b.dataset.f==='bad')});
+}
+(async()=>{
+  const h=location.hash.slice(1);
+  if(!h){app.innerHTML='<div class="err">У посиланні немає даних розбору.</div>';return}
+  try{render(await unpack(h))}
+  catch(e){app.innerHTML='<div class="err">Не вдалося відкрити розбір. Спробуйте відкрити посилання в Chrome або Safari.</div>'}
+})();
+</script>
+</body>
+</html>
