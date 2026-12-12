@@ -399,7 +399,7 @@ function testPill(file,cls,label){
 }
 /* Файл ДЗ до уроку: явний (6-й елемент) або, для вчителя, urok2-05.html → urok2-05-dz.html */
 function dzFile(i){
-  if(i[5])return i[5];
+  if(i[5])return (!teacher&&hw.__off&&hw.__off.indexOf(i[5])!==-1)?'':i[5];   /* ДЗ, яке вчителька вимкнула в боті, учню не показуємо */
   if(teacher&&i[4]==='ready'&&i[3])return i[3].replace(/\.html$/,'')+'-dz.html';
   return '';
 }
